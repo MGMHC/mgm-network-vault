@@ -3,7 +3,7 @@
 {% block title %}Backups{% endblock %}
 {% block content %}
 <div class="topbar">
-  <div><h1>Backups</h1><div class="sub">{% if f.q or f.device or f.changed == '1' or f.trigger or f.since or f.until %}{{ p.total }} backup(s) matching · {% endif %}{{ total }} backup(s) stored · {{ total_size|size }} of configuration</div></div>
+  <div><h1>Backups</h1><div class="sub">{% if f.q or f.device or f.changed == '1' or f.trigger or f.since or f.until or f.hours %}{{ p.total }} backup(s) matching{% if f.hours %} (last {{ f.hours }}h){% endif %} · {% endif %}{{ total }} backup(s) stored · {{ total_size|size }} of configuration</div></div>
   <div class="actions">
     <a class="btn primary" href="{{ url_for('web.backups_zip', latest=1) }}">{{ icon('download') }}Download latest of every device (ZIP)</a>
   </div>

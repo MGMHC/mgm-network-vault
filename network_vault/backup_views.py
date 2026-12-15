@@ -16,7 +16,7 @@ from .web import bp, check_device_access, current_user, form_ids, require_write,
 @bp.route("/backups")
 def backups():
     q = site_filter(Backup.query.join(Device), Device)
-    f = {k: request.args.get(k, "") for k in ("q", "device", "changed", "trigger", "since", "until")}
+    f = {k: request.args.get(k, "") for k in ("q", "device", "changed", "trigger", "since", "until", "hours")}
     if f["q"]:
         like = f"%{f['q']}%"
         q = q.filter(or_(
@@ -34,6 +34,13 @@ def backups():
         q = q.filter(Backup.changed.is_(True))
     if f["trigger"]:
         q = q.filter(Backup.trigger.like(f"{f['trigger']}%"))
+    if f["hours"]:
+        try:
+            hrs = int(f["hours"])
+            if hrs > 0:
+                q = q.filter(Backup.created_at >= now() - timedelta(hours=hrs))
+        except (ValueError, TypeError):
+            pass
     if f["since"]:
         try:
             q = q.filter(Backup.created_at >= datetime.fromisoformat(f["since"]))

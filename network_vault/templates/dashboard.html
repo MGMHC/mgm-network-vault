@@ -22,12 +22,12 @@
 </div>
 
 <div class="stats">
-  <div class="stat"><div class="label">Devices</div><div class="value">{{ c.total }}</div><div class="hint">in inventory</div></div>
-  <div class="stat ok"><div class="label">Reachable</div><div class="value">{{ c.up }}</div><div class="hint">ping + SSH OK</div></div>
-  <div class="stat {{ 'bad' if c.down else '' }}"><div class="label">Unreachable</div><div class="value">{{ c.down }}</div><div class="hint">{{ c.sshdown }} ping-only (SSH closed)</div></div>
-  <div class="stat {{ 'warn' if c.vc_degraded else '' }}"><div class="label">VC degraded</div><div class="value">{{ c.vc_degraded }}</div><div class="hint">stack member missing</div></div>
-  <div class="stat {{ 'bad' if c.backup_failed else '' }}"><div class="label">Last backup failed</div><div class="value">{{ c.backup_failed }}</div><div class="hint">{{ c.stale }} not backed up in 7d</div></div>
-  <div class="stat {{ 'warn' if c.changed_24h else '' }}"><div class="label">Config changes 24h</div><div class="value">{{ c.changed_24h }}</div><div class="hint">{{ c.backups_24h }} backups taken</div></div>
+  <a class="stat" href="{{ url_for('web.devices') }}" title="View all devices"><div class="label">Devices</div><div class="value">{{ c.total }}</div><div class="hint">in inventory</div></a>
+  <a class="stat ok" href="{{ url_for('web.devices', status='up') }}" title="View reachable devices"><div class="label">Reachable</div><div class="value">{{ c.up }}</div><div class="hint">ping + SSH OK</div></a>
+  <a class="stat {{ 'bad' if c.down else '' }}" href="{{ url_for('web.devices', status='down') }}" title="View unreachable devices"><div class="label">Unreachable</div><div class="value">{{ c.down }}</div><div class="hint">{{ c.sshdown }} ping-only (SSH closed)</div></a>
+  <a class="stat {{ 'warn' if c.vc_degraded else '' }}" href="{{ url_for('web.devices', vc='degraded') }}" title="View VC degraded devices"><div class="label">VC degraded</div><div class="value">{{ c.vc_degraded }}</div><div class="hint">stack member missing</div></a>
+  <a class="stat {{ 'bad' if c.backup_failed else '' }}" href="{{ url_for('web.devices', backup='failed') }}" title="View devices whose last backup failed"><div class="label">Last backup failed</div><div class="value">{{ c.backup_failed }}</div><div class="hint">{{ c.stale }} not backed up in 7d</div></a>
+  <a class="stat {{ 'warn' if c.changed_24h else '' }}" href="{{ url_for('web.backups', changed='1', hours='24') }}" title="View config changes in the last 24h"><div class="label">Config changes 24h</div><div class="value">{{ c.changed_24h }}</div><div class="hint">{{ c.backups_24h }} backups taken</div></a>
 </div>
 
 {# ── Unified Charts & Lifecycle Overview Row ───────────────────────────────── #}

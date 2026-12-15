@@ -5,7 +5,7 @@
 <div class="topbar">
   <div>
     <h1>Devices</h1>
-    <div class="sub">{{ devices|length }} switch(es) shown</div>
+    <div class="sub">{{ devices|length }} switch(es) shown{% if f.vc == 'degraded' %} · VC degraded{% endif %}{% if f.backup == 'failed' %} · Last backup failed{% endif %}</div>
   </div>
   <div class="actions">
     <a class="btn" href="{{ url_for('web.devices_export') }}">{{ icon('download') }}Export CSV</a>

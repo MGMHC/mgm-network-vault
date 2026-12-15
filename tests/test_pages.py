@@ -72,3 +72,19 @@ def test_compare_back_link(admin, seed):
 
 def test_compare_without_backups_redirects(admin):
     assert admin.get("/compare").status_code == 302
+
+
+def test_dashboard_kpi_links_and_drilldown_filters(admin, seed):
+    dash = admin.get("/").get_data(as_text=True)
+    for href in (
+        'href="/devices"',
+        'href="/devices?status=up"',
+        'href="/devices?status=down"',
+        'href="/devices?vc=degraded"',
+        'href="/devices?backup=failed"',
+        'href="/backups?changed=1&amp;hours=24"',
+    ):
+        assert href in dash
+
+    for path in ("/devices?vc=degraded", "/devices?backup=failed", "/backups?changed=1&hours=24"):
+        assert admin.get(path).status_code == 200

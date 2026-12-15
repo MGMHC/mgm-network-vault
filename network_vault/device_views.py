@@ -102,18 +102,22 @@ def dashboard():
 @bp.route("/devices")
 def devices():
     q = site_filter(Device.query, Device)
-    f = {k: request.args.get(k, "") for k in ("q", "platform", "group", "role", "status")}
+    f = {k: request.args.get(k, "") for k in ("q", "platform", "group", "role", "status", "vc", "backup")}
     if f["q"]:
         like = f"%{f['q']}%"
         q = q.filter(or_(Device.name.ilike(like), Device.host.ilike(like), Device.location.ilike(like)))
     for k in ("platform", "group", "role", "status"):
         if f[k]:
             q = q.filter(getattr(Device, k) == f[k])
+    if f["backup"] == "failed":
+        q = q.filter(Device.enabled.is_(True), Device.last_backup_status == "failed")
     
     g_q = site_filter(db.session.query(Device.group).distinct(), Device)
     groups = sorted((g for (g,) in g_q if g), key=group_sort_key)
     q = q.options(selectinload(Device.site), selectinload(Device.credential))
     dev_list = sorted(q.all(), key=lambda d: (group_sort_key(d.group), d.name))
+    if f["vc"] == "degraded":
+        dev_list = [d for d in dev_list if d.vc_degraded]
     backup_counts = {}
     if dev_list:
         backup_counts = dict(db.session.query(Backup.device_id, func.count(Backup.id))
