@@ -279,6 +279,30 @@ def _write_static_files(repo_dir: Path):
     (repo_dir / ".gitattributes").write_text("* text eol=lf\n", encoding="utf-8")
 
 
+def _commit_static_files(repo_dir: Path, site_name: str, date=None):
+    _write_static_files(repo_dir)
+    git("add", "README.md", ".gitattributes", repo_dir=repo_dir)
+    _commit(f"Repository maintained by MGM Network Vault ({site_name})", date=date, repo_dir=repo_dir)
+
+
+def _pull_existing_branch(site_code: str, rd: Path, check_ancestor: bool = False):
+    """Fetch existing remote branch into rd if present on origin."""
+    branch = _safe_code(site_code)
+    remote = git("ls-remote", "--heads", "origin", branch, auth=True, timeout=60, repo_dir=rd)
+    if remote and not _has_commits(rd):
+        progress["message"] = f"Downloading {branch} from GitHub…"
+        git("fetch", "-q", "origin", branch, auth=True, timeout=600, repo_dir=rd)
+        git("reset", "-q", "--hard", f"origin/{branch}", repo_dir=rd)
+    elif check_ancestor and remote and _has_commits(rd):
+        git("fetch", "-q", "origin", branch, auth=True, timeout=600, repo_dir=rd)
+        anc = git("merge-base", "--is-ancestor", f"origin/{branch}", "HEAD", check=False, repo_dir=rd)
+        if anc.returncode != 0:
+            raise GitError(
+                f"Branch '{branch}' on GitHub has commits not in the local copy. "
+                "Use 'Re-download from GitHub' to reset."
+            )
+
+
 def _commit(message, repo_dir, date=None):
     """Stage-and-commit. Returns the new sha, or None if nothing to commit."""
     rd = repo_dir
@@ -340,8 +364,11 @@ def record(backup_id):
         rd = _site_repo(site_code)
         lock = _get_site_lock(site_code)
         with lock:
-            if not (rd / ".git").exists():
-                return None  # not initialised yet – "Sync now" will pick it up
+            if not (rd / ".git").exists() or not _has_commits(rd):
+                _init_site_repo(site_code)
+                _pull_existing_branch(site_code, rd)
+                site_name = b.device.site.name if b.device and b.device.site else site_code
+                _commit_static_files(rd, site_name, date=b.created_at - timedelta(seconds=1))
             _write_device_files(b.device, b, rd)
             sha = _commit(_message(b.device, b), date=b.created_at, repo_dir=rd)
             if sha:
@@ -583,22 +610,7 @@ def full_sync(app, user=None):
 
                     with lock:
                         _init_site_repo(sc)
-
-                        remote = git("ls-remote", "--heads", "origin", branch,
-                                     auth=True, timeout=60, repo_dir=rd)
-                        if remote and not _has_commits(rd):
-                            progress["message"] = f"Downloading {branch} from GitHub…"
-                            git("fetch", "-q", "origin", branch, auth=True, timeout=600, repo_dir=rd)
-                            git("reset", "-q", "--hard", f"origin/{branch}", repo_dir=rd)
-                        elif remote and _has_commits(rd):
-                            git("fetch", "-q", "origin", branch, auth=True, timeout=600, repo_dir=rd)
-                            anc = git("merge-base", "--is-ancestor",
-                                      f"origin/{branch}", "HEAD", check=False, repo_dir=rd)
-                            if anc.returncode != 0:
-                                raise GitError(
-                                    f"Branch '{branch}' on GitHub has commits not in the local copy. "
-                                    "Use 'Re-download from GitHub' to reset."
-                                )
+                        _pull_existing_branch(sc, rd, check_ancestor=True)
 
                         fresh = not (rd / "devices").exists()
                         site_backups = (
@@ -610,12 +622,10 @@ def full_sync(app, user=None):
                         )
                         first_backup = site_backups[0] if site_backups else None
 
-                        _write_static_files(rd)
-                        git("add", "README.md", ".gitattributes", repo_dir=rd)
-                        _commit(
-                            f"Repository maintained by MGM Network Vault ({site.name})",
+                        _commit_static_files(
+                            rd,
+                            site.name,
                             date=first_backup.created_at - timedelta(seconds=1) if first_backup else None,
-                            repo_dir=rd,
                         )
 
                         if fresh:

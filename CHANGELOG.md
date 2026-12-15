@@ -9,6 +9,7 @@
 
 ### Fixed
 - **False config-changed alerts from Cisco console syslog messages**: stray async syslog lines (such as `14-Dec-2026 02:04:28 %LINK-W-Down: gi40` or IOS `%LINK-3-UPDOWN` / `%LINEPROTO-5-UPDOWN`) that interleave into `show running-config` over SSH are now stripped from saved Cisco configs and ignored during change detection and diffing.
+- **Auto-initialize new site branches in GitHub sync**: new sites now automatically initialize and push their per-site branch on their first backup without requiring a manual **Sync now** first.
 
 ## [1.25.1] - 2026-11-25
 
