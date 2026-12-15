@@ -7,6 +7,9 @@
 - **Dashboard KPI drill-downs**: clicking any of the 6 top KPI cards (`Devices`, `Reachable`, `Unreachable`, `VC degraded`, `Last backup failed`, `Config changes 24h`) now opens the corresponding filtered `/devices` or `/backups` view.
 - **Devices table VC health column**: replaced the `Credential` column on `/devices` with a `VC health` column showing `VC degraded` (warning badge), `All VC healthy` (ok badge), or `Standalone` for non-VC switches, and balanced column spacing across the table.
 
+### Fixed
+- **False config-changed alerts from Cisco console syslog messages**: stray async syslog lines (such as `14-Dec-2026 02:04:28 %LINK-W-Down: gi40` or IOS `%LINK-3-UPDOWN` / `%LINEPROTO-5-UPDOWN`) that interleave into `show running-config` over SSH are now stripped from saved Cisco configs and ignored during change detection and diffing.
+
 ## [1.25.1] - 2026-11-25
 
 ### Changed

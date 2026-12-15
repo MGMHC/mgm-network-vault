@@ -28,6 +28,18 @@ def test_normalized_drops_volatile_lines_cisco():
     assert engine.normalized(CISCO) == ["hostname sw1", "vlan 10"]
 
 
+def test_normalized_drops_cisco_async_syslog_lines():
+    noisy = (
+        CISCO
+        + "14-Dec-2026 02:04:28 %LINK-W-Down: gi40\n"
+        + "14-Dec-2026 02:04:31 %LINK-I-Up: gi40\n"
+        + "*Dec 14 02:04:28.123: %LINK-3-UPDOWN: Interface GigabitEthernet1/0/1, changed state to down\n"
+        + "%LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet1/0/1, changed state to down\n"
+    )
+    assert engine.normalized(noisy) == ["hostname sw1", "vlan 10"]
+    assert engine.config_hash(noisy) == engine.config_hash(CISCO)
+
+
 def test_normalized_handles_empty():
     assert engine.normalized("") == [] and engine.normalized(None) == []
 

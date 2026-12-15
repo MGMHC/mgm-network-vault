@@ -12,6 +12,15 @@ from . import alerts, gitsync, ssh
 from .models import Backup, Device, Job, db, get_bool, get_int, now, log_event
 from .util import BACKUP_DIR, read_backup_file, safe_name
 
+# Cisco async console/syslog messages that can interleave into `show running-config` over SSH
+# (e.g. C1300/CBS `14-Dec-2026 02:04:28 %LINK-W-Down: gi40` or IOS `*Dec 14 02:04:28: %LINK-3-UPDOWN: ...`).
+CISCO_SYSLOG_LINE = re.compile(
+    r"^(?:\d{1,2}-[A-Za-z]{3}-\d{4}\s+\d\d:\d\d:\d\d\s+|"
+    r"\*?[A-Za-z]{3}\s+\d{1,2}\s+\d\d:\d\d:\d\d(?:\.\d+)?(?:\s+[A-Z]{2,5})?:?\s+)?"
+    r"%[A-Z][A-Z0-9_]*-(?:\d+|[A-Z])-[A-Z0-9_]+:",
+    re.I,
+)
+
 # Lines that change without a real config change; ignored for change detection.
 VOLATILE = re.compile(
     r"^(## Last (commit|changed):|! Last configuration change|! NVRAM config last updated|"
@@ -36,7 +45,11 @@ def _lock_for(device_id):
 
 
 def normalized(text):
-    return [ENCRYPTED.sub("6,<encrypted>", l) for l in (text or "").splitlines() if not VOLATILE.match(l.strip())]
+    return [
+        ENCRYPTED.sub("6,<encrypted>", l)
+        for l in (text or "").splitlines()
+        if not VOLATILE.match(l.strip()) and not CISCO_SYSLOG_LINE.match(l.strip())
+    ]
 
 
 def config_hash(text):
@@ -213,6 +226,9 @@ def collect(device):
             last_commit = parse_sonicos_last_modified(config)
         else:
             config = ssh.run(conn, "show running-config")
+            config = "\n".join(
+                l for l in config.splitlines() if not CISCO_SYSLOG_LINE.match(l.strip())
+            ) + ("\n" if config.endswith("\n") else "")
             last_commit = parse_ios_last_change(config)
         version, inventory, info_parts, vc = _read_facts(conn, device, device.is_vc)
         if device.is_sonicwall:
