@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [1.25.2] - 2026-12-15
+
+### Changed
+- **iOS Liquid Glass theme**: upgraded Glass mode with deeper optical frost (`26px` panel blur, `36px` overlay blur), smoother aurora and daylight crystal backgrounds, multi-stop specular rims, tactile glass controls, and reduced-transparency / forced-colors fallbacks.
+- **Dashboard KPI drill-downs**: clicking any of the 6 top KPI cards (`Devices`, `Reachable`, `Unreachable`, `VC degraded`, `Last backup failed`, `Config changes 24h`) now opens the corresponding filtered `/devices` or `/backups` view.
+- **Devices table VC health column**: replaced the `Credential` column on `/devices` with a `VC health` column showing `VC degraded` (warning badge), `All VC healthy` (ok badge), or `Standalone` for non-VC switches, and balanced column spacing across the table.
+
 ## [1.25.1] - 2026-11-25
 
 ### Changed

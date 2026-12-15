@@ -88,3 +88,33 @@ def test_dashboard_kpi_links_and_drilldown_filters(admin, seed):
 
     for path in ("/devices?vc=degraded", "/devices?backup=failed", "/backups?changed=1&hours=24"):
         assert admin.get(path).status_code == 200
+
+
+def test_devices_table_shows_vc_health_instead_of_credential(app, admin, seed):
+    import json
+    from network_vault.models import Device, db
+
+    with app.app_context():
+        devs = Device.query.order_by(Device.id).limit(2).all()
+        healthy_id, degraded_id = devs[0].id, devs[1].id
+        orig = [(d.is_vc, d.vc_members_json) for d in devs]
+        devs[0].is_vc = True
+        devs[0].vc_members_json = json.dumps([{"id": 0, "status": "Prsnt"}, {"id": 1, "status": "Prsnt"}])
+        devs[1].is_vc = True
+        devs[1].vc_members_json = json.dumps([{"id": 0, "status": "Prsnt"}, {"id": 1, "status": "NotPrsnt"}])
+        db.session.commit()
+
+    try:
+        html = admin.get("/devices").get_data(as_text=True)
+        assert '<th class="col-vc">VC health</th>' in html
+        assert 'col-credential' not in html
+        assert '<span class="badge ok">All VC healthy</span>' in html
+        assert '<span class="badge warn">VC degraded</span>' in html
+        assert '<span class="muted">Standalone</span>' in html
+    finally:
+        with app.app_context():
+            for dev_id, (was_vc, members) in zip((healthy_id, degraded_id), orig):
+                d = db.session.get(Device, dev_id)
+                d.is_vc = was_vc
+                d.vc_members_json = members
+            db.session.commit()

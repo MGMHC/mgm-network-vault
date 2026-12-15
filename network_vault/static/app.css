@@ -1773,62 +1773,54 @@ th.num {
 
 .devices-table th.col-name,
 .devices-table td.col-name {
-  width: 1%;
   white-space: nowrap;
   padding: 9px 8px;
 }
 
 .devices-table th.col-host,
 .devices-table td.col-host {
-  width: 1%;
   white-space: nowrap;
   padding: 9px 14px 9px 8px;
 }
 
 .devices-table th.col-platform,
 .devices-table td.col-platform {
-  width: 1%;
   white-space: nowrap;
   padding: 9px 12px;
 }
 
 .devices-table th.col-model,
 .devices-table td.col-model {
-  width: 1%;
   white-space: nowrap;
   padding: 9px 12px;
 }
 
 .devices-table th.col-role,
 .devices-table td.col-role {
-  width: 1%;
   white-space: nowrap;
   padding: 9px 12px;
 }
 
 .devices-table th.col-group,
 .devices-table td.col-group {
-  width: auto;
+  white-space: nowrap;
   min-width: 140px;
 }
 
-.devices-table th.col-credential,
-.devices-table td.col-credential {
-  width: 1%;
+.devices-table th.col-vc,
+.devices-table td.col-vc {
   white-space: nowrap;
   padding: 9px 12px;
 }
 
 .devices-table th.col-status,
 .devices-table td.col-status {
-  width: 1%;
   white-space: nowrap;
   padding: 9px 10px;
 }
 
 .devices-table th.col-backup,
 .devices-table td.col-backup {
-  width: 1%;
   white-space: nowrap;
   padding: 9px 10px;
 }
@@ -4432,14 +4424,7 @@ h2 svg.icon {
     padding: 6px 6px !important;
   }
 
-  .devices-table .col-credential {
-    max-width: 90px !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-    padding: 6px 6px !important;
-  }
-
+  .devices-table .col-vc,
   .devices-table .col-status,
   .devices-table .col-backup,
   .devices-table .col-backups,
