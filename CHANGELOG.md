@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-16
+
+### Added
+- **SonicWall companion `.exp` backup**: SonicWall backups now also capture the native `.exp` configuration package (for direct WebUI **Import Configuration** restore) via an ephemeral in-process Paramiko SCP receiver (`export current-config exp scp ...` on port 22), while keeping `.conf` for diffs, alerts, and auditing.
+- **UI & ZIP downloads for `.exp`**: added `exp` download links in the **Backups** and **Device Detail** tables, a **Download .exp** button on the backup detail page, and included `.exp` files in ZIP exports and retention/delete cleanup.
+- **GitHub sync for `.exp`**: `devices/<device>/config.exp` is now committed and pushed as binary alongside `config.conf` and `info.txt`.
+- **Settings**: added **SonicWall Native (.exp) Backup** controls under **Admin → Settings** (enable/disable toggle, optional SCP callback IP override, and SCP callback port defaulting to `22`).
+
 ## [1.25.2] - 2026-12-15
 
 ### Changed

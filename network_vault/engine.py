@@ -8,8 +8,8 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
-from . import alerts, gitsync, ssh
-from .models import Backup, Device, Job, db, get_bool, get_int, now, log_event
+from . import alerts, gitsync, scp_receiver, ssh
+from .models import Backup, Device, Job, db, get_bool, get_int, get_setting, now, log_event
 from .util import BACKUP_DIR, read_backup_file, safe_name
 
 # Cisco async console/syslog messages that can interleave into `show running-config` over SSH
@@ -215,8 +215,9 @@ def _read_facts(conn, device, vc_members):
 
 
 def collect(device):
-    """Return dict(config, set_config, info, facts, vc, last_commit). Raises on failure."""
+    """Return dict(config, set_config, info, exp_data, exp_error, facts, vc, last_commit). Raises on failure."""
     set_cfg, last_commit, ha_status = None, None, ""
+    exp_data, exp_error = None, None
     with ssh.session(device) as conn:
         if device.is_juniper:
             config = ssh.run(conn, "show configuration | no-more")
@@ -235,6 +236,15 @@ def collect(device):
             ha_status = _first(conn, "show high-availability status", optional=True)
             if ha_status:
                 info_parts.append(("show high-availability status", ha_status))
+            if get_bool("sonicwall_exp_enabled"):
+                try:
+                    exp_data = scp_receiver.collect_sonicwall_exp(
+                        conn, device,
+                        scp_host=get_setting("sonicwall_exp_scp_host") or "",
+                        scp_port=get_int("sonicwall_exp_scp_port"),
+                    )
+                except Exception as e:  # noqa: BLE001 - never fail .conf backup if .exp SCP callback fails
+                    exp_error = f"{type(e).__name__}: {e}"
         if device.is_juniper:
             commits = ssh.run(conn, "show system commit | no-more")
             info_parts.insert(2, ("show system commit", commits))
@@ -249,7 +259,8 @@ def collect(device):
     if device.is_sonicwall:
         vc = parse_ha(config, facts.get("serial") or device.serial, facts.get("hw_model") or device.hw_model,
                       ha_status) or None
-    return dict(config=config, set_config=set_cfg, info=info, facts=facts, vc=vc, last_commit=last_commit)
+    return dict(config=config, set_config=set_cfg, info=info, exp_data=exp_data, exp_error=exp_error,
+                facts=facts, vc=vc, last_commit=last_commit)
 
 
 def discover_device(device_id, user=None):
@@ -362,17 +373,23 @@ def backup_device(device_id, trigger="manual", user=None, run_alerts=None):
         base = f"{safe_name(device.name)}_{stamp}"
         (folder / f"{base}.conf").write_text(data["config"], encoding="utf-8")
         rel = f"{folder.name}/{base}.conf"
-        set_rel = info_rel = None
+        set_rel = info_rel = exp_rel = None
         if data["set_config"]:
             (folder / f"{base}.set").write_text(data["set_config"], encoding="utf-8")
             set_rel = f"{folder.name}/{base}.set"
         if data["info"]:
             (folder / f"{base}.info.txt").write_text(data["info"], encoding="utf-8")
             info_rel = f"{folder.name}/{base}.info.txt"
+        if data.get("exp_data"):
+            (folder / f"{base}.exp").write_bytes(data["exp_data"])
+            exp_rel = f"{folder.name}/{base}.exp"
+        if data.get("exp_error"):
+            log_event(f"SonicWall .exp export failed (continuing with .conf): {data['exp_error']}",
+                      "backup", "WARN", device, commit=False, user=actor)
 
         backup = Backup(
             device_id=device.id, trigger=trigger, path=rel, set_path=set_rel, info_path=info_rel,
-            size=len(data["config"].encode()), sha256=digest, changed=changed,
+            exp_path=exp_rel, size=len(data["config"].encode()), sha256=digest, changed=changed,
             lines_added=added, lines_removed=removed, last_commit=data["last_commit"],
         )
         db.session.add(backup)
@@ -411,7 +428,7 @@ def apply_retention(device):
     for b in {v.id: v for v in victims}.values():
         if latest and b.id == latest.id:
             continue
-        files += [b.path, b.set_path, b.info_path]
+        files += [b.path, b.set_path, b.info_path, b.exp_path]
         db.session.delete(b)
     db.session.commit()
     unlink_backup_files(files, device)
@@ -419,7 +436,7 @@ def apply_retention(device):
 
 def delete_backup(b):
     """Delete a backup row, then its files, so a failed commit leaves no row pointing at missing files."""
-    files = [b.path, b.set_path, b.info_path]
+    files = [b.path, b.set_path, b.info_path, b.exp_path]
     db.session.delete(b)
     db.session.commit()
     unlink_backup_files(files)

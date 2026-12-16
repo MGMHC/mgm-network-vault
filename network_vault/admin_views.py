@@ -256,6 +256,7 @@ def credential_delete(cid):
 SETTINGS_FORM = {
     "retention_count": "text", "retention_days": "text", "skip_unchanged": "bool", "ping_interval_min": "text",
     "log_retention_days": "text", "max_workers": "text", "ssh_timeout": "text", "read_timeout": "text",
+    "sonicwall_exp_enabled": "bool", "sonicwall_exp_scp_host": "text", "sonicwall_exp_scp_port": "text",
     "mac_history_enabled": "bool", "mac_history_interval_hours": "count", "mac_history_retention_days": "count",
     "smtp_enabled": "bool", "smtp_host": "text", "smtp_port": "text", "smtp_encryption": "text",
     "smtp_user": "text", "smtp_pass_enc": "secret", "smtp_from_name": "text", "smtp_from": "text",
@@ -266,6 +267,7 @@ SETTINGS_FORM = {
 # Every setting is global; site admins must not change ones that delete or slow down other sites' data.
 GROUP_ADMIN_SETTINGS = {"retention_count", "retention_days", "skip_unchanged", "ping_interval_min",
                         "log_retention_days", "max_workers", "ssh_timeout", "read_timeout",
+                        "sonicwall_exp_enabled", "sonicwall_exp_scp_host", "sonicwall_exp_scp_port",
                         "mac_history_enabled", "mac_history_interval_hours", "mac_history_retention_days",
                         "smtp_enabled", "smtp_host", "smtp_port", "smtp_encryption", "smtp_user",
                         "smtp_pass_enc", "smtp_from_name", "smtp_from", "app_url"}

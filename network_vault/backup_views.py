@@ -87,12 +87,14 @@ def backup_view(bid):
 def backup_download(bid):
     b = db.get_or_404(Backup, bid)
     check_device_access(b.device)
-    rel = {"conf": b.path, "set": b.set_path, "info": b.info_path}.get(request.args.get("part", "conf")) or b.path
+    part = request.args.get("part", "conf")
+    rel = {"conf": b.path, "set": b.set_path, "info": b.info_path, "exp": b.exp_path}.get(part) or b.path
     path = (BACKUP_DIR / rel).resolve()
     if not path.exists():
         abort(404, "Backup file missing on disk")
     log_event(f"Backup downloaded: {path.name}", "backup", device=b.device)
-    return send_file(path, as_attachment=True, download_name=path.name, mimetype="text/plain")
+    mime = "application/octet-stream" if part == "exp" and rel == b.exp_path else "text/plain"
+    return send_file(path, as_attachment=True, download_name=path.name, mimetype=mime)
 
 
 @bp.route("/backups/<int:bid>/pin", methods=["POST"])
@@ -136,7 +138,7 @@ def backups_zip():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for b in items:
-            for rel in (b.path, b.set_path, b.info_path):
+            for rel in (b.path, b.set_path, b.info_path, b.exp_path):
                 if rel and (BACKUP_DIR / rel).exists():
                     z.write(BACKUP_DIR / rel, rel)
     buf.seek(0)

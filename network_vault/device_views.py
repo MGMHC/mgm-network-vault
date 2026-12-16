@@ -227,7 +227,7 @@ def device_delete(dev_id):
         abort(403, "Cannot delete devices belonging to another site.")
     files = []
     for b in d.backups.all():
-        files += [b.path, b.set_path, b.info_path]
+        files += [b.path, b.set_path, b.info_path, b.exp_path]
         db.session.delete(b)
     log_event(f"Device '{d.name}' ({d.host}) deleted with its backups", "device", "WARN", commit=False)
     name = d.name

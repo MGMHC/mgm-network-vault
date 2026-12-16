@@ -236,6 +236,7 @@ class Backup(db.Model):
     path = db.Column(db.String(256))
     set_path = db.Column(db.String(256))
     info_path = db.Column(db.String(256))
+    exp_path = db.Column(db.String(256))
     size = db.Column(db.Integer, default=0)
     sha256 = db.Column(db.String(64))
     last_commit = db.Column(db.String(64))
@@ -401,6 +402,9 @@ DEFAULT_SETTINGS = {
     "max_workers": "8",             # parallel SSH sessions
     "ssh_timeout": "30",
     "read_timeout": "180",
+    "sonicwall_exp_enabled": "1",   # also export native .exp/.epf via ephemeral SCP during SonicWall backups
+    "sonicwall_exp_scp_host": "",   # optional override IP for SonicWall -> vault SCP callback (blank = auto-detect)
+    "sonicwall_exp_scp_port": "22", # SonicOS 8 always connects on port 22
     # MAC/IP history (scheduled sweep of the switches' MAC and ARP tables; off until switched on)
     "mac_history_enabled": "0",
     "mac_history_interval_hours": "4",

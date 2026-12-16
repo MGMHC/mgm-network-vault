@@ -19,6 +19,7 @@ Layout of each branch:
     README.md
     devices/<device>/config.conf    running configuration (Junos hierarchical / Cisco running-config)
     devices/<device>/config.set     Junos "display set" format
+    devices/<device>/config.exp     SonicWall native .exp export (binary)
     devices/<device>/info.txt       version, hardware, VC members, commit history
 
 Files are overwritten in place so `git log devices/<device>` is the full version history.
@@ -36,7 +37,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from .models import DEFAULT_SETTINGS, Backup, Device, Site, db, get_bool, get_setting, now, set_setting, log_event
-from .util import BASE_DIR, NO_WINDOW, decrypt, encrypt, read_backup_file, safe_name
+from .util import BACKUP_DIR, BASE_DIR, NO_WINDOW, decrypt, encrypt, read_backup_file, safe_name
 
 logger = logging.getLogger("network_vault.gitsync")
 
@@ -220,6 +221,7 @@ Configuration backups of MGM Healthcare network switches, maintained automatical
 |---|---|
 | `devices/<switch>/config.conf` | Running configuration (Junos hierarchical / Cisco running-config / SonicWall CLI) |
 | `devices/<switch>/config.set` | Junos `display set` format - best for reading diffs |
+| `devices/<switch>/config.exp` | SonicWall native `.exp` export for WebUI restore |
 | `devices/<switch>/info.txt` | Software version, hardware, Virtual Chassis members, commit history |
 
 ## Versioning
@@ -316,11 +318,21 @@ def _write_device_files(device, backup, repo_dir: Path):
     folder = repo_dir / "devices" / safe_name(device.name)
     folder.mkdir(parents=True, exist_ok=True)
     masked = get_bool("git_redact")
-    for rel, name in ((backup.path, "config.conf"), (backup.set_path, "config.set"), (backup.info_path, "info.txt")):
+    for rel, name in (
+        (backup.path, "config.conf"),
+        (backup.set_path, "config.set"),
+        (backup.exp_path, "config.exp"),
+        (backup.info_path, "info.txt"),
+    ):
         target = folder / name
         if not rel:
             if target.exists():
                 target.unlink()
+            continue
+        if name == "config.exp":
+            src = BACKUP_DIR / rel
+            if src.exists():
+                target.write_bytes(src.read_bytes())
             continue
         text = read_backup_file(rel)
         if name == "info.txt":

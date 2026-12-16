@@ -99,6 +99,7 @@
         <td class="small">
           <a href="{{ url_for('web.backup_download', bid=b.id) }}">conf</a>
           {% if b.set_path %} · <a href="{{ url_for('web.backup_download', bid=b.id, part='set') }}">set</a>{% endif %}
+          {% if b.exp_path %} · <a href="{{ url_for('web.backup_download', bid=b.id, part='exp') }}">exp</a>{% endif %}
           {% if b.info_path %} · <a href="{{ url_for('web.backup_download', bid=b.id, part='info') }}">info</a>{% endif %}
           {% if b.git_commit and b.git_commit|gh_commit %} · <a href="{{ b.git_commit|gh_commit }}" target="_blank" rel="noopener" title="View this version on GitHub">GitHub ↗</a>{% endif %}
         </td>

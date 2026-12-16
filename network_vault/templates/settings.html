@@ -69,6 +69,13 @@
     <div class="field"><label>Command read timeout (s)</label><input type="number" name="read_timeout" min="10" value="{{ s.read_timeout }}"><div class="help">Raise for large VC stacks.</div></div>
   </div>
 
+  <h2 style="margin-top:18px">SonicWall Native (.exp) Backup</h2>
+  <label class="check" style="margin-bottom:12px"><input type="checkbox" name="sonicwall_exp_enabled" value="1" {{ 'checked' if s.sonicwall_exp_enabled == '1' }}> Also export native <code>.exp</code> file via ephemeral SCP for WebUI restore</label>
+  <div class="form-grid">
+    <div class="field"><label>SCP callback IP (optional)</label><input type="text" name="sonicwall_exp_scp_host" value="{{ s.sonicwall_exp_scp_host }}" placeholder="Auto-detect from SSH socket"><div class="help">Leave blank to auto-detect; set if NAT sits between SonicWall and this server.</div></div>
+    <div class="field"><label>SCP callback port</label><input type="number" name="sonicwall_exp_scp_port" min="0" max="65535" value="{{ s.sonicwall_exp_scp_port }}"><div class="help">SonicOS 8 always connects on port 22 (leave at 22 unless using port forwarding).</div></div>
+  </div>
+
   <h2 style="margin-top:18px">Logs</h2>
   <div class="form-grid">
     <div class="field"><label>Keep log entries for (days)</label><input type="number" name="log_retention_days" min="0" value="{{ s.log_retention_days }}"><div class="help">Cleaned daily at 03:30. 0 = forever.</div></div>
