@@ -134,6 +134,44 @@ def _schema_and_data_fixes():
     run_once("backfill_hostnames", backfill_hostnames)
     run_once("floor_to_level", floor_to_level)
     run_once("malar_fixups", malar_fixups)
+    _drop_schedule_name_unique()
+
+
+def _drop_schedule_name_unique():
+    """Rebuild `schedule` if an older SQLite schema still enforces UNIQUE (name) across sites."""
+    if db.engine.dialect.name != "sqlite":
+        return
+    with db.engine.begin() as conn:
+        ddl = conn.execute(text("SELECT sql FROM sqlite_master WHERE type='table' AND name='schedule'")).scalar() or ""
+        if "UNIQUE (name)" not in ddl and "UNIQUE(name)" not in ddl:
+            return
+        cols = [r[1] for r in conn.execute(text("PRAGMA table_info('schedule')")).fetchall()]
+        col_list = ", ".join(f'"{c}"' for c in cols)
+        conn.execute(text("PRAGMA foreign_keys=OFF"))
+        conn.execute(text("""
+            CREATE TABLE schedule_new (
+                id INTEGER NOT NULL PRIMARY KEY,
+                site_id INTEGER REFERENCES site (id),
+                name VARCHAR(64) NOT NULL,
+                frequency VARCHAR(32),
+                time VARCHAR(16),
+                day_of_week VARCHAR(64),
+                day_of_month INTEGER,
+                cron VARCHAR(64),
+                target VARCHAR(16),
+                target_value TEXT,
+                exclude_devices TEXT,
+                enabled BOOLEAN,
+                last_run DATETIME,
+                last_result VARCHAR(32),
+                next_run DATETIME
+            )
+        """))
+        conn.execute(text(f"INSERT INTO schedule_new ({col_list}) SELECT {col_list} FROM schedule"))
+        conn.execute(text("DROP TABLE schedule"))
+        conn.execute(text("ALTER TABLE schedule_new RENAME TO schedule"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_schedule_site_id ON schedule (site_id)"))
+        conn.execute(text("PRAGMA foreign_keys=ON"))
 
 
 def _seed_admin():

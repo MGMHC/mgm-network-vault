@@ -127,3 +127,30 @@ def test_table_and_dashboard_list_every_value_and_exclusions(app, admin, writer,
 def test_empty_date_shows_a_dash_not_garbled_text():
     from network_vault.web import fmt_dt
     assert fmt_dt(None) == "—"
+
+
+def test_same_schedule_name_allowed_across_sites_and_targets_scoped(app, admin, seed):
+    from network_vault.models import Schedule, db
+    from network_vault.scheduler import resolve_targets
+
+    hc_id, ml_id = seed["hc_id"], seed["ml_id"]
+    try:
+        r1 = admin.post("/schedules/save", data={
+            "csrf_token": admin.csrf, "name": "Same Name", "site_id": str(hc_id),
+            "frequency": "daily", "time": "02:00", "target": "all", "enabled": "on",
+        }, follow_redirects=True)
+        r2 = admin.post("/schedules/save", data={
+            "csrf_token": admin.csrf, "name": "Same Name", "site_id": str(ml_id),
+            "frequency": "daily", "time": "03:00", "target": "all", "enabled": "on",
+        }, follow_redirects=True)
+        assert r1.status_code == 200 and r2.status_code == 200
+        with app.app_context():
+            s_hc = Schedule.query.filter_by(name="Same Name", site_id=hc_id).one()
+            s_ml = Schedule.query.filter_by(name="Same Name", site_id=ml_id).one()
+            t_hc = set(resolve_targets(s_hc))
+            t_ml = set(resolve_targets(s_ml))
+            assert t_hc and t_ml and t_hc.isdisjoint(t_ml)
+    finally:
+        with app.app_context():
+            Schedule.query.filter_by(name="Same Name").delete()
+            db.session.commit()

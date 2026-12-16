@@ -11,7 +11,7 @@
 - **Editorial Swiss-grid refinement**: added subtle 6-column vertical hairline backdrop behind `.main`, monospace uppercase table headers (`th`), `tabular-nums` alignment on numeric columns/stats, and gentle below-fold card/stat scroll reveals (`prefers-reduced-motion` respected).
 
 ### Fixed
-- **Site-wise scheduled backups**: `resolve_targets()` now scopes targets to `Schedule.site_id` when set, and **Schedules** now includes a **Site** selector on the New/Edit form (with an **All Sites (Global)** option for Group Admins).
+- **Site-wise scheduled backups**: `resolve_targets()` now scopes targets to `Schedule.site_id` when set, **Schedules** now includes a **Site** selector on the New/Edit form (with an **All Sites (Global)** option for Group Admins), and [migrations.py](file:///c:/MGM/mgm-network-vault/network_vault/migrations.py) removes the legacy SQLite `UNIQUE (name)` constraint on `schedule` so multiple sites can each have a schedule with the same name (e.g., `Nightly backup`).
 
 ## [1.26.0] - 2026-12-16
 
