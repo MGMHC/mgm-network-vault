@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [1.26.2] - 2026-12-16
+
+### Changed
+- **Sticky device context bar**: dynamically tracks the top navbar position so it hugs the top edge (`12px`) cleanly with no gap when scrolling, aligned flush (`left/right: 12px`) with a smoother `0.36s` spring-out slide animation.
+
 ## [1.26.1] - 2026-12-16
 
 ### Added

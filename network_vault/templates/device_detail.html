@@ -130,11 +130,15 @@
 (function () {
   const topbar = document.getElementById('deviceTopbar');
   const bar = document.getElementById('deviceStickyBar');
+  const nav = document.getElementById('topNavbar');
   if (!topbar || !bar) return;
   let ticking = false;
   function update() {
     ticking = false;
-    const show = topbar.getBoundingClientRect().bottom < 74;
+    const navBottom = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+    const topOffset = navBottom > 0 ? Math.round(navBottom) + 8 : 12;
+    bar.style.top = topOffset + 'px';
+    const show = topbar.getBoundingClientRect().bottom < topOffset;
     bar.classList.toggle('visible', show);
     bar.setAttribute('aria-hidden', show ? 'false' : 'true');
   }
@@ -146,6 +150,7 @@
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+  window.addEventListener('resize', onScroll, { passive: true });
   update();
 })();
 </script>

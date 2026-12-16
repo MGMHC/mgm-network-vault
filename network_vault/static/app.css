@@ -1565,25 +1565,27 @@ h3 {
 /* ── Sticky device context bar (slides in when scrolling down device_detail) ── */
 .device-sticky-bar {
   position: fixed;
-  top: 74px;
-  left: 28px;
-  right: 28px;
+  top: 12px;
+  left: 12px;
+  right: 12px;
   z-index: 260;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 9px 16px;
+  padding: 8px 16px;
   background: var(--panel-strong);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 999px;
   box-shadow: var(--shadow);
   opacity: 0;
-  transform: translateY(-14px) scale(0.985);
+  transform: translateY(-22px) scale(0.975);
   pointer-events: none;
-  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+  transition: opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+              top 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .device-sticky-bar.visible {
   opacity: 1;
