@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [1.26.4] - 2026-12-16
+
+### Changed
+- **Fluid menu & page transitions**: added native cross-document View Transitions (`@view-transition { navigation: auto; }`) keeping `#topNavbar` stationary while `main-content` smoothly cross-fades and glides between routes, plus a fallback page-enter animation, tactile press feedback on nav items, and smooth open/close + staggered item animations on **Operations** and **Admin** dropdown menus (`prefers-reduced-motion` respected).
+
 ## [1.26.3] - 2026-12-16
 
 ### Changed
