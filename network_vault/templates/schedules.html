@@ -10,7 +10,7 @@
     <tbody>
     {% for s, nr, n in items %}
       <tr>
-        {% if current_site_id == 'all' %}<td><span class="badge blue" style="font-size:10px">{{ s.site.code if s.site else '—' }}</span></td>{% endif %}
+        {% if current_site_id == 'all' %}<td><span class="badge blue" style="font-size:10px">{{ s.site.code if s.site else 'All Sites' }}</span></td>{% endif %}
         <td><b>{{ s.name }}</b></td>
         <td>{% if s.frequency == 'hourly' %}Every hour at :{{ s.time.split(':')[1] }}
             {% elif s.frequency == 'daily' %}Daily at {{ s.time }}
@@ -41,6 +41,13 @@
   {% if s %}<input type="hidden" name="id" value="{{ s.id }}">{% endif %}
   <div class="form-grid">
     <div class="field"><label>Name</label><input type="text" name="name" value="{{ s.name if s else 'Nightly backup' }}" required></div>
+    <div class="field"><label>Site</label>
+      {% set form_site = ('all' if s.site_id is none else s.site_id) if s else (active_site_id or ('all' if current_user_obj and current_user_obj.is_group_admin else (sites[0].id if sites else 'all'))) %}
+      <select name="site_id">
+        {% if current_user_obj and current_user_obj.is_group_admin %}<option value="all" {{ 'selected' if form_site == 'all' }}>All Sites (Global)</option>{% endif %}
+        {% for st in sites %}<option value="{{ st.id }}" {{ 'selected' if form_site == st.id }}>{{ st.code }} — {{ st.name }}</option>{% endfor %}
+      </select>
+    </div>
     <div class="field"><label>Frequency</label>
       <select name="frequency" id="freq">{% for k, v in [('hourly','Hourly'),('daily','Daily'),('weekly','Weekly'),('monthly','Monthly'),('cron','Custom cron')] %}
         <option value="{{ k }}" {{ 'selected' if (s.frequency if s else 'daily') == k }}>{{ v }}</option>{% endfor %}</select></div>

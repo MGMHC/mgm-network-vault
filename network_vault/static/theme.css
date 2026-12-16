@@ -330,14 +330,14 @@ body::after {
 
 /* Floating overlays: stronger frost so underlying content stays readable. */
 :root[data-look="glass"] :is(.nav-dropdown-menu, .lg-select-popover, .lg-calendar-popover, .toast,
-                             .op-modal, .modal, .global-locator-dock, .mobile-nav-drawer) {
+                             .op-modal, .modal, .global-locator-dock, .mobile-nav-drawer, .device-sticky-bar) {
   -webkit-backdrop-filter: blur(var(--blur-overlay)) saturate(200%) brightness(1.04);
   backdrop-filter: blur(var(--blur-overlay)) saturate(200%) brightness(1.04);
 }
 
 /* Specular light-catching rim: 1.25px multi-stop gradient ring via ::before. */
 :root[data-look="glass"] :is(.card, .stat, .top-nav-bar, .top-subnav, .op-modal, .global-locator-dock,
-                             .nav-dropdown-menu, .lg-select-popover, .lg-calendar-popover, .toast, .login) {
+                             .nav-dropdown-menu, .lg-select-popover, .lg-calendar-popover, .toast, .login, .device-sticky-bar) {
   isolation: isolate;
   border-color: transparent;
 }
@@ -347,7 +347,7 @@ body::after {
 }
 
 :root[data-look="glass"] :is(.card, .stat, .top-nav-bar, .top-subnav, .op-modal, .global-locator-dock,
-                             .nav-dropdown-menu, .lg-select-popover, .lg-calendar-popover, .toast, .login)::before {
+                             .nav-dropdown-menu, .lg-select-popover, .lg-calendar-popover, .toast, .login, .device-sticky-bar)::before {
   content: "";
   position: absolute;
   inset: 0;

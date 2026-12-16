@@ -1562,6 +1562,78 @@ h3 {
   margin-top: 2px;
 }
 
+/* ── Sticky device context bar (slides in when scrolling down device_detail) ── */
+.device-sticky-bar {
+  position: fixed;
+  top: 74px;
+  left: 28px;
+  right: 28px;
+  z-index: 260;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 16px;
+  background: var(--panel-strong);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(-14px) scale(0.985);
+  pointer-events: none;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.device-sticky-bar.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+.device-sticky-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.device-sticky-name {
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.device-sticky-meta {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.device-sticky-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+@media (max-width: 820px) {
+  .device-sticky-bar {
+    left: 12px;
+    right: 12px;
+    padding: 8px 12px;
+  }
+  .device-sticky-meta,
+  .device-sticky-check {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .device-sticky-bar {
+    transition: opacity 0.1s linear;
+    transform: none;
+  }
+}
+
 .actions {
   display: flex;
   gap: 8px;

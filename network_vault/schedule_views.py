@@ -19,8 +19,16 @@ def schedules():
     dev_q = site_filter(Device.query, Device)
     groups = sorted((g for (g,) in g_q if g), key=group_sort_key)
     edit = db.session.get(Schedule, int(request.args.get("edit", 0) or 0))
+    u = current_user()
+    if u and u.is_group_admin:
+        sites = Site.query.order_by(Site.code).all()
+    elif u:
+        sites = Site.query.filter(Site.id.in_(u.allowed_site_ids or [-1])).order_by(Site.code).all()
+    else:
+        sites = []
     return render_template("schedules.html", items=items, groups=groups, edit=edit, excluded_names=excluded_names,
-                           devices=dev_q.order_by(Device.name).all(), ROLES=ROLES, PLATFORMS=PLATFORMS)
+                           devices=dev_q.order_by(Device.name).all(), sites=sites,
+                           active_site_id=selected_site_id(), ROLES=ROLES, PLATFORMS=PLATFORMS)
 
 
 _SCHEDULE_TARGETS = ("all", "group", "role", "platform", "devices")
@@ -69,7 +77,18 @@ def schedule_save():
                 return redirect(url_for("web.schedules", edit=sid) if sid else url_for("web.schedules"))
             s.target_value = json.dumps(vals)
     s.enabled = form_bool("enabled")
-    if not sid:
+    raw_site = request.form.get("site_id")
+    if raw_site is not None:
+        if raw_site in ("", "all"):
+            if not u.is_group_admin:
+                abort(403, "Only Group Administrators can create global schedules.")
+            s.site_id = None
+        elif raw_site.isdigit():
+            chosen_site = int(raw_site)
+            if not u.has_site_access(chosen_site):
+                abort(403, "Cannot assign schedule to another site.")
+            s.site_id = chosen_site
+    elif not sid:
         s.site_id = selected_site_id() or (list(u.allowed_site_ids)[0] if (u and u.allowed_site_ids) else None)
         if not s.site_id:
             first_s = Site.query.order_by(Site.id).first()

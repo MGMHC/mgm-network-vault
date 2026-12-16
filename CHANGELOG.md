@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+## [1.26.1] - 2026-12-16
+
+### Added
+- **Sticky device context bar**: scrolling down a device detail page smoothly slides in a floating glass/panel bar under the top navbar showing the device status, name, host, model, site, and quick **Check**, **Backup now**, and **↑** actions.
+
+### Fixed
+- **Site-wise scheduled backups**: `resolve_targets()` now scopes targets to `Schedule.site_id` when set, and **Schedules** now includes a **Site** selector on the New/Edit form (with an **All Sites (Global)** option for Group Admins).
+
 ## [1.26.0] - 2026-12-16
 
 ### Added

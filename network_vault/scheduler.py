@@ -32,6 +32,8 @@ _TARGET_COLUMNS = {"group": Device.group, "role": Device.role, "platform": Devic
 def resolve_targets(s):
     """Ids of the enabled devices a schedule backs up, minus its excluded devices."""
     q = Device.query.filter_by(enabled=True)
+    if s.site_id:
+        q = q.filter(Device.site_id == s.site_id)
     if s.target in _TARGET_COLUMNS:
         q = q.filter(_TARGET_COLUMNS[s.target].in_(s.target_values))   # nothing picked -> nothing
     elif s.target == "devices":
