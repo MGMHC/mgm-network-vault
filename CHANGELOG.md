@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [1.26.3] - 2026-12-16
+
+### Changed
+- **Smooth inertia scrolling & sticky navbar polish**: added zero-dependency inertia wheel scrolling (`app.js`), fixed `overflow-x: clip` on `html, body` so `#topNavbar` stays genuinely sticky at `top: 12px` across all pages, and added a `.scrolled` compact state (`52px` → `46px` height, deeper shadow).
+- **Editorial Swiss-grid refinement**: added subtle 6-column vertical hairline backdrop behind `.main`, monospace uppercase table headers (`th`), `tabular-nums` alignment on numeric columns/stats, and gentle below-fold card/stat scroll reveals (`prefers-reduced-motion` respected).
+
 ## [1.26.2] - 2026-12-16
 
 ### Changed

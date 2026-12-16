@@ -1289,6 +1289,99 @@ if (document.readyState === 'loading') {
   initStackTables();
 }
 
+// ── Fixed/sticky header scroll state (.scrolled) ────────────────────────────
+(function initScrolledNavbar() {
+  const nav = document.getElementById('topNavbar');
+  if (!nav) return;
+  let ticking = false;
+  function update() {
+    ticking = false;
+    nav.classList.toggle('scrolled', (window.scrollY || document.documentElement.scrollTop || 0) > 16);
+  }
+  window.addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+})();
+
+// ── Smooth inertia wheel scrolling (Lenis-style, zero dependencies) ─────────
+(function initSmoothScroll() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if ('ontouchstart' in window && navigator.maxTouchPoints > 0) return;
+
+  let targetY = window.scrollY || 0;
+  let currentY = targetY;
+  let rafId = null;
+
+  function hasScrollableAncestor(el, deltaY) {
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (el.matches && el.matches('textarea, select, pre, .modal, .op-modal, .lg-select-popover, .nav-dropdown-menu')) {
+        return true;
+      }
+      const style = getComputedStyle(el);
+      const ovY = style.overflowY;
+      if ((ovY === 'auto' || ovY === 'scroll') && el.scrollHeight > el.clientHeight + 2) {
+        const atTop = el.scrollTop <= 0 && deltaY < 0;
+        const atBot = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && deltaY > 0;
+        if (!atTop && !atBot) return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  function step() {
+    const diff = targetY - currentY;
+    if (Math.abs(diff) < 0.6) {
+      window.scrollTo(0, targetY);
+      rafId = null;
+      return;
+    }
+    currentY += diff * 0.14;
+    window.scrollTo(0, currentY);
+    rafId = requestAnimationFrame(step);
+  }
+
+  window.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.deltaMode === 2) return;
+    if (hasScrollableAncestor(e.target, e.deltaY)) return;
+    e.preventDefault();
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    if (!rafId) currentY = window.scrollY || 0;
+    const stepPx = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+    targetY = Math.min(maxY, Math.max(0, (rafId ? targetY : currentY) + stepPx));
+    if (!rafId) rafId = requestAnimationFrame(step);
+  }, { passive: false });
+
+  // Cancel inertia if the user drags the scrollbar or jumps via keyboard/anchor
+  window.addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      targetY = window.scrollY || 0;
+    }
+  }, { passive: true });
+})();
+
+// ── Subtle scroll reveals for below-fold cards & stats ──────────────────────
+(function initScrollReveals() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const vh = window.innerHeight || 900;
+  const targets = [...document.querySelectorAll('.main .card, .main .stat')].filter(
+    el => el.getBoundingClientRect().top > vh * 0.92
+  );
+  if (!targets.length) return;
+  targets.forEach(el => el.classList.add('nv-reveal'));
+  const io = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    }
+  }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
+  targets.forEach(el => io.observe(el));
+})();
+
 
 
 
