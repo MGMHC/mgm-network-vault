@@ -1,25 +1,14 @@
 ## [Unreleased]
 
-## [1.26.4] - 2026-12-16
-
-### Changed
-- **Fluid menu & page transitions**: added native cross-document View Transitions (`@view-transition { navigation: auto; }`) keeping `#topNavbar` stationary while `main-content` smoothly cross-fades and glides between routes, plus a fallback page-enter animation, tactile press feedback on nav items, and smooth open/close + staggered item animations on **Operations** and **Admin** dropdown menus (`prefers-reduced-motion` respected).
-
-## [1.26.3] - 2026-12-16
-
-### Changed
-- **Smooth inertia scrolling & sticky navbar polish**: added zero-dependency inertia wheel scrolling (`app.js`), fixed `overflow-x: clip` on `html, body` so `#topNavbar` stays genuinely sticky at `top: 12px` across all pages, and added a `.scrolled` compact state (`52px` → `46px` height, deeper shadow).
-- **Editorial Swiss-grid refinement**: added subtle 6-column vertical hairline backdrop behind `.main`, monospace uppercase table headers (`th`), `tabular-nums` alignment on numeric columns/stats, and gentle below-fold card/stat scroll reveals (`prefers-reduced-motion` respected).
-
-## [1.26.2] - 2026-12-16
-
-### Changed
-- **Sticky device context bar**: dynamically tracks the top navbar position so it hugs the top edge (`12px`) cleanly with no gap when scrolling, aligned flush (`left/right: 12px`) with a smoother `0.36s` spring-out slide animation.
-
 ## [1.26.1] - 2026-12-16
 
 ### Added
-- **Sticky device context bar**: scrolling down a device detail page smoothly slides in a floating glass/panel bar under the top navbar showing the device status, name, host, model, site, and quick **Check**, **Backup now**, and **↑** actions.
+- **Sticky device context bar**: scrolling down a device detail page smoothly slides in a floating glass/panel bar that tracks the top navbar (or hugs the top edge at `12px` when the navbar scrolls away) showing the device status, name, host, model, site, and quick **Check**, **Backup now**, and **↑** actions.
+
+### Changed
+- **Fluid menu & page transitions**: added native cross-document View Transitions (`@view-transition { navigation: auto; }`) keeping `#topNavbar` stationary while `main-content` smoothly cross-fades and glides between routes, plus a fallback page-enter animation, tactile `:active` press feedback on nav items, and smooth open/close + staggered item animations on **Operations** and **Admin** dropdown menus.
+- **Smooth inertia scrolling & sticky navbar polish**: added zero-dependency inertia wheel scrolling (`app.js`), fixed `overflow-x: clip` on `html, body` so `#topNavbar` stays genuinely sticky at `top: 12px`, and added a `.scrolled` compact state (`52px` → `46px` height, deeper shadow).
+- **Editorial Swiss-grid refinement**: added subtle 6-column vertical hairline backdrop behind `.main`, monospace uppercase table headers (`th`), `tabular-nums` alignment on numeric columns/stats, and gentle below-fold card/stat scroll reveals (`prefers-reduced-motion` respected).
 
 ### Fixed
 - **Site-wise scheduled backups**: `resolve_targets()` now scopes targets to `Schedule.site_id` when set, and **Schedules** now includes a **Site** selector on the New/Edit form (with an **All Sites (Global)** option for Group Admins).
