@@ -2180,7 +2180,10 @@ th.num {
 .btn.sm {
   padding: 5px 11px;
   font-size: 12px;
+  line-height: 1;
+  height: 28px;
   border-radius: 8px;
+  vertical-align: middle;
 }
 
 .btn:disabled,

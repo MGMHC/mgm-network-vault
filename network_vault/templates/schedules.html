@@ -23,10 +23,12 @@
         <td>{{ s.last_run|dt }}<div class="muted small">{{ s.last_result or '' }}</div></td>
         <td>{% if s.enabled %}<span class="badge ok">enabled</span>{% else %}<span class="badge">disabled</span>{% endif %}</td>
         <td class="num">
-          <form method="post" class="inline" action="{{ url_for('web.schedule_action', sid=s.id, action='run') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm">{{ icon('play') }}Run now</button></form>
-          <a class="btn sm" href="?edit={{ s.id }}">Edit</a>
-          <form method="post" class="inline" action="{{ url_for('web.schedule_action', sid=s.id, action='toggle') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm">{{ 'Disable' if s.enabled else 'Enable' }}</button></form>
-          <form method="post" class="inline" action="{{ url_for('web.schedule_action', sid=s.id, action='delete') }}" data-confirm="Delete schedule {{ s.name }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm danger">Delete</button></form>
+          <div class="actions" style="justify-content:flex-end;flex-wrap:nowrap;gap:6px">
+            <form method="post" class="inline" action="{{ url_for('web.schedule_action', sid=s.id, action='run') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm">{{ icon('play') }}Run now</button></form>
+            <a class="btn sm" href="?edit={{ s.id }}">Edit</a>
+            <form method="post" class="inline" action="{{ url_for('web.schedule_action', sid=s.id, action='toggle') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm">{{ 'Disable' if s.enabled else 'Enable' }}</button></form>
+            <form method="post" class="inline" action="{{ url_for('web.schedule_action', sid=s.id, action='delete') }}" data-confirm="Delete schedule {{ s.name }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sm danger">Delete</button></form>
+          </div>
         </td>
       </tr>
     {% else %}<tr><td colspan="8" class="empty">No schedules yet. A common setup: <b>daily 02:00 – all devices</b>, plus <b>hourly – core</b>.</td></tr>{% endfor %}
