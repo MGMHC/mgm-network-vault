@@ -21,8 +21,9 @@ logger = logging.getLogger("syslog_listener")
 # Regex patterns identifying configuration changes across our switch fleet:
 # 1. Juniper Junos:
 #    - UI_COMMIT_COMPLETED: commit completed by user
-#    - UI_COMMIT_PROGRESS: commit in progress
-#    - mgd\[\d+\]:.*UI_COMMIT: commit triggered
+#    - UI_COMMIT_PROGRESS: ... commit complete (older Junos EX VC emits this instead of UI_COMMIT_COMPLETED)
+#    (Do NOT trigger on UI_COMMIT: or mid-commit UI_COMMIT_PROGRESS: lines, which fire before
+#     juniper.data is activated and can cause a backup to run mid-commit on slow Virtual Chassis.)
 #    (Note: UI_CMDLINE_READ_LINE with 'show system commit' must NOT match)
 # 2. Cisco IOS / IOS-XE:
 #    - %SYS-5-CONFIG_I: Configured from console by <user>
@@ -34,8 +35,7 @@ logger = logging.getLogger("syslog_listener")
 #    - %CLI-I-CFGLOG
 COMMIT_PATTERNS = [
     re.compile(r"UI_COMMIT_COMPLETED", re.IGNORECASE),
-    re.compile(r"UI_COMMIT_PROGRESS", re.IGNORECASE),
-    re.compile(r"UI_COMMIT:", re.IGNORECASE),
+    re.compile(r"UI_COMMIT_PROGRESS:.*\bcommit complete\b", re.IGNORECASE),
     re.compile(r"%SYS-5-CONFIG_I", re.IGNORECASE),
     re.compile(r"%PARSER-5-CFGLOG_LOGGEDCMD", re.IGNORECASE),
     re.compile(r"COPY\s*-\s*TRAP.*The copy operation was completed successfully", re.IGNORECASE),
@@ -55,6 +55,13 @@ EXCLUDE_PATTERNS = [
     re.compile(r"UI_CMDLINE_READ_LINE:.*show", re.IGNORECASE),
 ]
 
+# Patterns indicating a commit is currently in progress: used only to postpone an already-pending
+# backup timer so a back-to-back commit isn't captured mid-flight.
+COMMIT_IN_PROGRESS_PATTERNS = [
+    re.compile(r"UI_COMMIT:", re.IGNORECASE),
+    re.compile(r"UI_COMMIT_PROGRESS:", re.IGNORECASE),
+]
+
 # Track pending backup triggers per device ID:
 # device_id -> {"timer": threading.Timer, "device_name": str, "ip": str, "last_msg": str}
 _pending_triggers = {}
@@ -70,6 +77,13 @@ def is_commit_message(msg: str) -> bool:
     if any(p.search(msg) for p in EXCLUDE_PATTERNS):
         return False
     return any(p.search(msg) for p in COMMIT_PATTERNS)
+
+
+def is_commit_in_progress(msg: str) -> bool:
+    """Check if the syslog text indicates a commit is currently in progress (not yet complete)."""
+    if any(p.search(msg) for p in EXCLUDE_PATTERNS) or is_commit_message(msg):
+        return False
+    return any(p.search(msg) for p in COMMIT_IN_PROGRESS_PATTERNS)
 
 
 def _extract_hostname_from_msg(msg: str) -> str:
@@ -165,6 +179,25 @@ def _queue_device_backup(device_id: int, device_name: str, ip: str, summary: str
         }
 
 
+def _postpone_pending_backup(device_id: int, debounce_sec: int) -> bool:
+    """If a backup is already queued for device_id, reset its timer so a new commit can finish."""
+    with _lock:
+        existing = _pending_triggers.get(device_id)
+        if not existing:
+            return False
+        if existing.get("timer"):
+            existing["timer"].cancel()
+        timer = threading.Timer(
+            debounce_sec,
+            _trigger_backup,
+            args=[device_id, existing["device_name"], "commit"],
+        )
+        timer.daemon = True
+        timer.start()
+        existing["timer"] = timer
+        return True
+
+
 def _process_syslog_packet(raw_bytes: bytes, addr: tuple, log_dir_path: Path, debounce_sec: int):
     """Handle one incoming UDP packet."""
     ip = addr[0]
@@ -183,6 +216,8 @@ def _process_syslog_packet(raw_bytes: bytes, addr: tuple, log_dir_path: Path, de
     _append_raw_log(ip, msg, log_dir_path, device_name=dev_name)
 
     if not is_commit_message(msg):
+        if device and is_commit_in_progress(msg):
+            _postpone_pending_backup(device.id, debounce_sec)
         return
 
     if device and _app:

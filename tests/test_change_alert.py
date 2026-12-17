@@ -195,4 +195,63 @@ def test_junos_comment_only_change_counts(app, seed, monkeypatch):
     state["config"] = conf.replace("vlans {", "/* uplink VLANs */\nvlans {")
     engine.start_backup_job(app, [dev_id], wait=True)
     with app.app_context():
-        assert Backup.query.filter_by(device_id=dev_id).order_by(Backup.id.desc()).first().changed
+        b = Backup.query.filter_by(device_id=dev_id).order_by(Backup.id.desc()).first()
+        assert b.changed
+        assert b.lines_added >= 1
+
+
+def test_junos_empty_set_diff_falls_back_to_conf_diff(app, seed, mail, monkeypatch):
+    """If .conf changed (e.g. torn .set in previous backup) while .set is identical, fall back to .conf
+    diff so the backup and alert email report the real diff instead of +0 / -0."""
+    conf1 = "system {\n    host-name T-ACC-X1;\n}\ninterfaces {\n    ge-2/0/1 {\n        vlan {\n            members cctv;\n        }\n    }\n}\n"
+    conf2 = conf1.replace("members cctv;", "members ncs;")
+    set_new = BASE_SET.format(n="T-ACC-X1") + "set interfaces ge-2/0/1 unit 0 family ethernet-switching vlan members ncs\n"
+    state = {"config": conf1, "set_config": set_new}
+
+    def fake_collect(device):
+        return {"config": state["config"], "set_config": state["set_config"], "info": "",
+                "facts": {}, "vc": None, "last_commit": "2026-12-17 13:11:26 IST by mgm-admin via cli"}
+
+    monkeypatch.setattr(engine, "collect", fake_collect)
+    dev_id, _ = seed["dev"]["x1"]
+    engine.start_backup_job(app, [dev_id], wait=True)
+    mail.sent.clear()
+    state["config"] = conf2
+    engine.start_backup_job(app, [dev_id], wait=True)
+
+    with app.app_context():
+        b = Backup.query.filter_by(device_id=dev_id).order_by(Backup.id.desc()).first()
+        assert b.changed
+        assert b.lines_added == 1
+        assert b.lines_removed == 1
+    assert len(mail.sent) == 2
+    assert "+1 / −1 lines" in mail.sent[0]["text"]
+    assert "members ncs;" in mail.sent[0]["text"]
+
+
+def test_junos_volatile_only_hash_mismatch_is_not_changed(app, seed, mail, monkeypatch):
+    """If prev.sha256 differs only in volatile lines (e.g. stored under older rules) and both .set
+    and normalized .conf diffs are empty, changed must be False (never +0 / -0)."""
+    conf = "system {\n    host-name T-ACC-X1;\n}\n"
+    set_txt = BASE_SET.format(n="T-ACC-X1")
+
+    def fake_collect(device):
+        return {"config": conf, "set_config": set_txt, "info": "",
+                "facts": {}, "vc": None, "last_commit": None}
+
+    monkeypatch.setattr(engine, "collect", fake_collect)
+    dev_id, _ = seed["dev"]["x1"]
+    engine.start_backup_job(app, [dev_id], wait=True)
+    mail.sent.clear()
+    with app.app_context():
+        prev = Backup.query.filter_by(device_id=dev_id).order_by(Backup.id.desc()).first()
+        prev.sha256 = "0" * 64
+        from network_vault.models import db
+        db.session.commit()
+
+    engine.start_backup_job(app, [dev_id], wait=True)
+    mail.sent.clear()
+    with app.app_context():
+        b = Backup.query.filter_by(device_id=dev_id).order_by(Backup.id.desc()).first()
+        assert not b.changed
+    assert mail.sent == []

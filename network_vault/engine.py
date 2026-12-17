@@ -308,6 +308,24 @@ def trigger_label(trigger):
     return "commit-triggered" if trigger.startswith("syslog") else "manual"
 
 
+def _compute_diff(old_text, new_text, is_juniper):
+    """Return (added, removed, diff_lines) for two normalized configs."""
+    added = removed = 0
+    diff_lines = []
+    for l in difflib.unified_diff(normalized(old_text), normalized(new_text), lineterm="", n=0):
+        if l.startswith("+") and not l.startswith("+++"):
+            added += 1
+        elif l.startswith("-") and not l.startswith("---"):
+            removed += 1
+        else:
+            continue
+        if len(diff_lines) < 500:
+            # for the alert email: secrets masked like the GitHub copy, very long lines cut
+            body = gitsync.mask(l[1:], is_juniper)
+            diff_lines.append(l[0] + (body[:300] + "…" if len(body) > 300 else body))
+    return added, removed, diff_lines
+
+
 def backup_device(device_id, trigger="manual", user=None, run_alerts=None):
     """Back up one device inside an app context. Returns 'ok' | 'unchanged' | 'failed' | 'skipped' (busy).
     run_alerts (alerts.BackupRunAlerts) is told about failures and configuration changes."""
@@ -342,21 +360,17 @@ def backup_device(device_id, trigger="manual", user=None, run_alerts=None):
         diff_lines = []  # first changed lines, for the config-changed alert email
         if prev and changed:
             use_set = bool(data["set_config"] and prev.set_path)
-            old = normalized(read_backup_file(prev.set_path if use_set else prev.path))
-            new = normalized(data["set_config"] if use_set else data["config"])
-            for l in difflib.unified_diff(old, new, lineterm="", n=0):
-                if l.startswith("+") and not l.startswith("+++"):
-                    added += 1
-                elif l.startswith("-") and not l.startswith("---"):
-                    removed += 1
-                else:
-                    continue
-                if len(diff_lines) < 500:
-                    # for the alert email: secrets masked like the GitHub copy, very long lines cut
-                    body = gitsync.mask(l[1:], device.is_juniper)
-                    diff_lines.append(l[0] + (body[:300] + "…" if len(body) > 300 else body))
-            if not use_set:  # 'display set' omits Junos annotate comments, so an empty set diff proves nothing
-                changed = bool(added or removed)  # hash differs only in ignored lines (e.g. stored before a rule change)
+            if use_set:
+                added, removed, diff_lines = _compute_diff(
+                    read_backup_file(prev.set_path), data["set_config"], device.is_juniper
+                )
+            # Fall back to hierarchical .conf diff if .set wasn't used or came back empty
+            # (e.g. Junos 'annotate' comments omitted from 'display set', or a torn .set pair).
+            if not use_set or (added == 0 and removed == 0):
+                added, removed, diff_lines = _compute_diff(
+                    read_backup_file(prev.path), data["config"], device.is_juniper
+                )
+            changed = bool(added or removed)  # hash differs only in ignored lines (e.g. stored before a rule change)
 
         device.last_backup_at = now()
         device.last_backup_status = "ok"
