@@ -1,5 +1,22 @@
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-20
+
+### Added
+- **IPAM auto-discovered utilization & IP list**: `Prefix.calculate_utilization()` and `/api/ipam/data` now automatically count and list unique discovered `MacSighting` (ARP/MAC, enriched with vendor/OUI) and managed `Device` IPs inside each configured subnet (scoped by `site_id` when set).
+- **IPAM Edit & sorting**: added **Edit** buttons for both subnet prefixes (with a **Site** selector and auto-populated discovered **VLAN Binding** dropdown) and IP addresses, plus numeric ascending/descending sorting on the **IP Address** column header.
+- **VLAN & Port Audit Name Conflicts tab**: added a dedicated **Name Conflicts** tab with clickable KPI header navigation and an expandable **View Switches ▾** breakdown grouping switches into responsive side-by-side columns per conflicting VLAN name (no horizontal scrolling).
+
+### Changed
+- **Liquid Glass & macOS 27 UI polish**: deepened glass optical frost (`34px` panel blur, `45px` overlay blur), refined specular rims, added unified pill cluster styling on `.top-nav-links`, rounded modal sheets (`28px`), and full-pill primary CTAs (`999px`) in `data-look="glass"` mode.
+- **IPAM cleanup**: removed the unused **VLANs & QinQ**, **VRF Tables**, and **FHRP Redundancy** tabs/KPIs and the redundant top-right **+ Add Resource** button.
+
+### Fixed
+- **VLAN naming conflict false positives**: `vlan_audit.py` now ignores generic placeholder names (`VLAN<id>`, plus `default` for VLAN 1) and compares real names case-insensitively.
+- **VLAN & Port Audit navigation**: clicking **View Ports** now matches `VLAN <id>` queries against `p.vlan_id`; made all 6 KPI header cards clickable; added `web.ipam` and `web.racks` to `is_ops` in `base.html` so the **Operations** sub-bar stays visible.
+- **IPAM modal positioning**: reparented `#ipamModal` to `document.body` with `position: fixed` viewport centering so it never opens off-screen on long lists.
+- **IPAM JS error**: removed stale `kpiVLANs`, `kpiVRFs`, and `kpiFHRP` DOM updates after removing those KPI cards.
+
 ## [1.26.1] - 2026-12-16
 
 ### Added

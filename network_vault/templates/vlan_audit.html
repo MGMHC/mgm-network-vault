@@ -30,7 +30,7 @@
 <!-- Campus Capacity KPI Summary Strip -->
 <div class="card vlan-summary-card">
   <div class="vlan-summary-strip">
-    <div class="vlan-kpi-item">
+    <div class="vlan-kpi-item" style="cursor:pointer;" onclick="jumpToPortStatus('all')" title="View all switchports">
       <div class="vlan-kpi-icon" style="background:var(--accent-soft);color:var(--accent);">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
       </div>
@@ -40,7 +40,7 @@
       </div>
     </div>
 
-    <div class="vlan-kpi-item">
+    <div class="vlan-kpi-item" style="cursor:pointer;" onclick="jumpToPortStatus('connected')" title="View active / provisioned ports">
       <div class="vlan-kpi-icon" style="background:var(--ok-soft);color:var(--ok);">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="20 6 9 17 4 12"/></svg>
       </div>
@@ -50,7 +50,7 @@
       </div>
     </div>
 
-    <div class="vlan-kpi-item">
+    <div class="vlan-kpi-item" style="cursor:pointer;" onclick="jumpToPortStatus('dormant')" title="View dormant / unused ports">
       <div class="vlan-kpi-icon" style="background:var(--warn-soft);color:var(--warn);">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
       </div>
@@ -60,7 +60,7 @@
       </div>
     </div>
 
-    <div class="vlan-kpi-item">
+    <div class="vlan-kpi-item" style="cursor:pointer;" onclick="jumpToPortStatus('disabled')" title="View admin disabled ports">
       <div class="vlan-kpi-icon" style="background:var(--chip);color:var(--muted);">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
       </div>
@@ -70,7 +70,7 @@
       </div>
     </div>
 
-    <div class="vlan-kpi-item">
+    <div class="vlan-kpi-item" style="cursor:pointer;" onclick="switchTab('matrix')" title="View campus VLAN matrix">
       <div class="vlan-kpi-icon" style="background:var(--violet-soft);color:var(--violet);">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
       </div>
@@ -80,7 +80,7 @@
       </div>
     </div>
 
-    <div class="vlan-kpi-item" id="kpiMismatchBox">
+    <div class="vlan-kpi-item" id="kpiMismatchBox" style="cursor:pointer;" onclick="switchTab('conflicts')" title="View VLAN name conflicts">
       <div class="vlan-kpi-icon" style="background:var(--bad-soft);color:var(--bad);">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </div>
@@ -105,6 +105,10 @@
   <button class="audit-tab-btn" id="tabBtnSwitches" onclick="switchTab('switches')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
     Switch Utilization Overview (<span id="tabCountSwitches">0</span>)
+  </button>
+  <button class="audit-tab-btn" id="tabBtnConflicts" onclick="switchTab('conflicts')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    Name Conflicts (<span id="tabCountConflicts">0</span>)
   </button>
 </div>
 
@@ -251,6 +255,34 @@
       <table class="matrix-grid-table">
         <thead id="matrixHead"></thead>
         <tbody id="matrixBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= TAB 4: Name Conflicts -->
+<div id="tabContentConflicts" class="tab-pane" style="display:none;">
+  <div class="card flush">
+    <div class="card-head">
+      <div>
+        <h2 style="margin:0;">VLAN Name Conflicts</h2>
+        <span class="muted small">VLAN IDs with multiple conflicting real names across campus switches (generic VLAN&lt;id&gt; placeholders excluded)</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>VLAN ID</th>
+            <th>Canonical Name</th>
+            <th>Observed Names Across Switches</th>
+            <th>Access Ports</th>
+            <th>Trunk Switches</th>
+            <th>Total Switches</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="conflictsTableBody"></tbody>
       </table>
     </div>
   </div>
@@ -518,9 +550,10 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function switchTab(tabName) {
-  ['ports', 'matrix', 'switches'].forEach(t => {
+  ['ports', 'matrix', 'switches', 'conflicts'].forEach(t => {
     const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
     const pane = document.getElementById(`tabContent${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    if (!btn || !pane) return;
     if (t === tabName) {
       btn.classList.add('active');
       pane.style.display = 'block';
@@ -529,6 +562,63 @@ function switchTab(tabName) {
       pane.style.display = 'none';
     }
   });
+  if (tabName === 'conflicts') renderConflictsTable();
+}
+
+function renderConflictsTable() {
+  const tbody = document.getElementById('conflictsTableBody');
+  const countEl = document.getElementById('tabCountConflicts');
+  if (!tbody) return;
+  const conflicts = (_auditData && _auditData.vlan_matrix ? _auditData.vlan_matrix : []).filter(v => v.has_mismatch);
+  if (countEl) countEl.textContent = conflicts.length;
+  tbody.innerHTML = '';
+  if (conflicts.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:28px;">No VLAN naming conflicts detected across campus.</td></tr>';
+    return;
+  }
+  conflicts.forEach(v => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${v.vlan_id}</strong></td>
+      <td><strong>${escapeHtml(v.primary_name || '')}</strong></td>
+      <td class="mono muted">${(v.all_names || []).map(escapeHtml).join(', ')}</td>
+      <td><span style="color:var(--accent);">${(v.total_access_ports || 0).toLocaleString()}</span></td>
+      <td>${v.total_trunk_switches || 0} switches</td>
+      <td>${v.total_switches || 0} switches</td>
+      <td><button class="btn sm" onclick="toggleConflictSwitches(${v.vlan_id})">View Switches ▾</button></td>
+    `;
+    tbody.appendChild(tr);
+
+    // Expandable breakdown row grouping switches by their configured VLAN name
+    const detailTr = document.createElement('tr');
+    detailTr.id = `conflictDetail_${v.vlan_id}`;
+    detailTr.style.display = 'none';
+    const byName = {};
+    (v.switches || []).forEach(sw => {
+      const key = sw.name || '(unnamed)';
+      if (!byName[key]) byName[key] = [];
+      byName[key].push(sw.switch_name);
+    });
+    const groupsHtml = Object.keys(byName).sort().map(name => {
+      const list = byName[name].sort();
+      const rows = list.map(s => `<div style="padding:3px 0;border-bottom:1px solid var(--border-subtle);">${escapeHtml(s)}</div>`).join('');
+      return `<div style="min-width:220px;flex:1 1 220px;background:var(--panel);border:1px solid var(--border-subtle);border-radius:10px;padding:10px 12px;">
+        <div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span class="badge" style="background:var(--accent-soft);color:var(--accent);font-family:var(--mono);">${escapeHtml(name)}</span>
+          <span class="muted small">${list.length} switch${list.length === 1 ? '' : 'es'}</span>
+        </div>
+        <div class="mono small" style="color:var(--text-dim);max-height:260px;overflow-y:auto;">${rows}</div>
+      </div>`;
+    }).join('');
+    detailTr.innerHTML = `<td colspan="7" style="background:var(--panel-2);padding:14px 20px;white-space:normal;"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">${groupsHtml || '<span class="muted">No switch details available.</span>'}</div></td>`;
+    tbody.appendChild(detailTr);
+  });
+}
+
+function toggleConflictSwitches(vlanId) {
+  const row = document.getElementById(`conflictDetail_${vlanId}`);
+  if (!row) return;
+  row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
 }
 
 async function loadAuditData() {
@@ -612,12 +702,17 @@ function applyPortFilters() {
     if (status !== 'all' && effectiveStatus !== status) return false;
 
     if (q) {
-      const matchP = (p.port || '').toLowerCase().includes(q);
-      const matchD = (p.description || '').toLowerCase().includes(q);
-      const matchSw = (p.switch_name || '').toLowerCase().includes(q);
-      const matchVName = (p.vlan_name || '').toLowerCase().includes(q);
-      const matchVId = String(p.vlan_id || '').includes(q);
-      if (!matchP && !matchD && !matchSw && !matchVName && !matchVId) return false;
+      const vlanMatch = q.match(/^vlan\s*(\d+)$/);
+      if (vlanMatch) {
+        if (String(p.vlan_id || '') !== vlanMatch[1]) return false;
+      } else {
+        const matchP = (p.port || '').toLowerCase().includes(q);
+        const matchD = (p.description || '').toLowerCase().includes(q);
+        const matchSw = (p.switch_name || '').toLowerCase().includes(q);
+        const matchVName = (p.vlan_name || '').toLowerCase().includes(q);
+        const matchVId = String(p.vlan_id || '').includes(q);
+        if (!matchP && !matchD && !matchSw && !matchVName && !matchVId) return false;
+      }
     }
     return true;
   });
@@ -748,6 +843,15 @@ function renderVlansTable() {
     `;
     tbody.appendChild(tr);
   });
+}
+
+function jumpToPortStatus(status) {
+  switchTab('ports');
+  document.getElementById('switchFilter').value = 'all';
+  document.getElementById('modeFilter').value = 'all';
+  document.getElementById('statusFilter').value = status;
+  document.getElementById('portSearch').value = '';
+  applyPortFilters();
 }
 
 function filterPortsByVlan(vlanId) {

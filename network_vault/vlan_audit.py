@@ -392,6 +392,7 @@ def get_vlan_port_audit(app, device_ids):
                 vlan_global[vid]["switches"][dev.id] = {
                     "switch_id": dev.id,
                     "switch_name": dev.name,
+                    "name": v["name"],
                     "role": dev.role or "access",
                     "site_code": dev.site.code if dev.site else "",
                     "access_count": 0,
@@ -482,7 +483,12 @@ def get_vlan_port_audit(app, device_ids):
         for vid in sorted(vlan_global.keys()):
             vdata = vlan_global[vid]
             names_list = sorted(list(vdata["all_names"]))
-            has_mismatch = len(names_list) > 1
+            real_names = [
+                n for n in names_list
+                if not re.fullmatch(rf"vlan\s*0*{vid}", n.strip(), re.I)
+                and not (vid == 1 and n.strip().lower() == "default")
+            ]
+            has_mismatch = len({n.strip().lower() for n in real_names}) > 1
             if has_mismatch:
                 vlan_mismatches += 1
             vlan_matrix.append({

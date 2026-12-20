@@ -57,12 +57,12 @@
   --del: rgba(239, 68, 68, .22);
   --del-strong: rgba(239, 68, 68, .42);
 
-  --blur-panel: 26px;
-  --blur-overlay: 36px;
-  --edge-hi: rgba(255, 255, 255, .62);
-  --edge-mid: rgba(255, 255, 255, .18);
-  --edge-lo: rgba(255, 255, 255, .05);
-  --rim: rgba(255, 255, 255, .40);
+  --blur-panel: 34px;
+  --blur-overlay: 45px;
+  --edge-hi: rgba(255, 255, 255, .74);
+  --edge-mid: rgba(255, 255, 255, .22);
+  --edge-lo: rgba(255, 255, 255, .06);
+  --rim: rgba(255, 255, 255, .48);
   --glow: rgba(148, 210, 255, .14);
   --drop: rgba(0, 0, 0, .52);
   --shadow:
@@ -321,18 +321,32 @@ body::after {
 
 /* normal dark / light: flat #0b0f17 / #f3f5f8 come from --bg above. */
 
-/* ── Glass material (iOS Liquid Glass) ──────────────────────────────────── */
-/* Panels: deep optical frost + saturation boost so underlying aurora refracts smoothly. */
+/* ── Glass material (iOS 26 / macOS 27 Liquid Glass) ───────────────────── */
+/* Panels: deep 34px optical frost matching Figma Liquid Glass Recreated. */
 :root[data-look="glass"] :is(.card, .stat, .top-nav-bar, .top-subnav, .login) {
-  -webkit-backdrop-filter: blur(var(--blur-panel)) saturate(190%) brightness(1.03);
-  backdrop-filter: blur(var(--blur-panel)) saturate(190%) brightness(1.03);
+  -webkit-backdrop-filter: blur(var(--blur-panel)) saturate(195%) brightness(1.04);
+  backdrop-filter: blur(var(--blur-panel)) saturate(195%) brightness(1.04);
 }
 
-/* Floating overlays: stronger frost so underlying content stays readable. */
+/* Floating overlays: 45px frost matching the Figma outer glass capsule & Butter Alert. */
 :root[data-look="glass"] :is(.nav-dropdown-menu, .lg-select-popover, .lg-calendar-popover, .toast,
                              .op-modal, .modal, .global-locator-dock, .mobile-nav-drawer, .device-sticky-bar) {
-  -webkit-backdrop-filter: blur(var(--blur-overlay)) saturate(200%) brightness(1.04);
-  backdrop-filter: blur(var(--blur-overlay)) saturate(200%) brightness(1.04);
+  -webkit-backdrop-filter: blur(var(--blur-overlay)) saturate(205%) brightness(1.05);
+  backdrop-filter: blur(var(--blur-overlay)) saturate(205%) brightness(1.05);
+}
+
+/* Butter iOS 26 Alert pop-up geometry & Apple pill CTAs in glass mode. */
+:root[data-look="glass"] :is(.op-modal, .modal) {
+  border-radius: 28px;
+}
+
+:root[data-look="glass"] :is(.btn-primary, .btn.primary) {
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .36),
+    0 6px 18px -6px rgba(1, 111, 255, .42);
 }
 
 /* Specular light-catching rim: 1.25px multi-stop gradient ring via ::before. */
@@ -395,15 +409,33 @@ body::after {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 4px 12px -4px rgba(20, 40, 75, .10);
 }
 
+/* macOS 27 unified toolbar pill cluster around primary nav links. */
+:root[data-look="glass"] .top-nav-links {
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    inset 0 -1px 0 rgba(0, 0, 0, .08);
+}
+
 /* Liquid Glass lens on the active page (main bar, Operations/Admin button, sub-row). */
 :root[data-look="glass"] :is(.top-nav-links .nav-item.active, .nav-dropdown-btn.active, .top-subnav .subnav-link.active) {
   color: var(--lens-text);
   background: var(--lens);
+  border-radius: 999px;
   box-shadow:
     inset 0 0 0 1px var(--lens-rim),
-    inset 0 1.5px 2px rgba(255, 255, 255, .52),
-    inset 0 -3px 8px rgba(0, 0, 0, .14),
-    0 4px 14px -2px rgba(0, 0, 0, .24);
+    inset 0 1.5px 2px rgba(255, 255, 255, .64),
+    inset 0 -3px 8px rgba(0, 0, 0, .18),
+    0 4px 16px -2px rgba(0, 0, 0, .28);
+}
+
+:root[data-look="glass"] :is(.top-nav-links .nav-item:not(.active):hover, .nav-dropdown-btn:not(.active):hover) {
+  border-radius: 999px;
+  background: var(--chip);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24);
 }
 
 /* Tactile Liquid Glass pills: theme switches, site switcher, secondary buttons, inputs. */

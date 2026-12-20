@@ -601,7 +601,45 @@ class Prefix(db.Model):
         if not net:
             return 0, 0, 0
         total_usable = net.size if net.version == 6 or net.prefixlen >= 31 else max(1, net.size - 2)
-        ips_count = self.ip_addresses.count()
+        seen = set()
+
+        def _add_if_in_net(raw):
+            if not raw:
+                return
+            ip_str = str(raw).split('/', 1)[0].strip()
+            if not ip_str:
+                return
+            try:
+                addr = netaddr.IPAddress(ip_str)
+            except Exception:
+                return
+            if addr.version == net.version and addr in net:
+                seen.add(str(addr))
+
+        # 1. Explicit IPAM allocations (linked to this prefix or matching its CIDR)
+        for (addr_str,) in self.ip_addresses.with_entities(IPAddress.address).all():
+            _add_if_in_net(addr_str)
+        ip_q = IPAddress.query.with_entities(IPAddress.address).filter(IPAddress.address.isnot(None))
+        if self.site_id is not None:
+            ip_q = ip_q.filter(db.or_(IPAddress.site_id == self.site_id, IPAddress.site_id.is_(None)))
+        for (addr_str,) in ip_q.all():
+            _add_if_in_net(addr_str)
+
+        # 2. Discovered ARP/MAC sightings inside this subnet
+        mac_q = db.session.query(MacSighting.ip).filter(MacSighting.ip.isnot(None), MacSighting.ip != '')
+        if self.site_id is not None:
+            mac_q = mac_q.join(Device, MacSighting.device_id == Device.id).filter(Device.site_id == self.site_id)
+        for (addr_str,) in mac_q.distinct().all():
+            _add_if_in_net(addr_str)
+
+        # 3. Managed device IPs inside this subnet
+        dev_q = Device.query.with_entities(Device.host).filter(Device.host.isnot(None), Device.host != '')
+        if self.site_id is not None:
+            dev_q = dev_q.filter(Device.site_id == self.site_id)
+        for (host_str,) in dev_q.distinct().all():
+            _add_if_in_net(host_str)
+
+        ips_count = len(seen)
         pct = round((ips_count / total_usable) * 100, 1) if total_usable > 0 else 0
         return total_usable, ips_count, min(100.0, pct)
 

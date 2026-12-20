@@ -99,18 +99,128 @@ def api_ipam_data():
             d['device_type_label'] = ''
         ip_dicts.append(d)
 
+    # Auto-populate discovered MacSighting and Device IPs inside configured prefixes
+    prefix_net_pairs = [(p, n) for p, n in zip(prefixes, nets) if n is not None]
+    if prefix_net_pairs:
+        def _match_prefix(addr_str, dev_site_id=None):
+            if not addr_str:
+                return None, None
+            ip_only = str(addr_str).split('/', 1)[0].strip()
+            try:
+                addr = netaddr.IPAddress(ip_only)
+            except Exception:
+                return None, None
+            for p, n in prefix_net_pairs:
+                if p.site_id is not None and dev_site_id is not None and p.site_id != dev_site_id:
+                    continue
+                if addr.version == n.version and addr in n:
+                    return p, ip_only
+            return None, None
+
+        seen_discovered = set(bare_ips)
+
+        # Discovered ARP/MAC sightings
+        mac_q = site_filter(
+            MacSighting.query.join(Device, Device.id == MacSighting.device_id),
+            Device,
+        ).filter(MacSighting.ip.isnot(None), MacSighting.ip != '').order_by(
+            MacSighting.last_seen.desc(), MacSighting.id.desc()
+        )
+        for s in mac_q.all():
+            p, ip_only = _match_prefix(s.ip, s.device.site_id if s.device else None)
+            if not p or ip_only in seen_discovered:
+                continue
+            seen_discovered.add(ip_only)
+            ep = netutil.classify_endpoint(s.mac)
+            ip_dicts.append({
+                'id': None,
+                'address': ip_only,
+                'dns_name': '',
+                'status': 'active',
+                'role': 'Discovered (ARP)',
+                'description': f'VLAN {s.vlan}' if s.vlan else '',
+                'site_id': p.site_id,
+                'site_code': p.site.code if p.site else 'GLOBAL',
+                'prefix_id': p.id,
+                'prefix_cidr': p.prefix,
+                'vrf_id': p.vrf_id,
+                'vrf_name': p.vrf.name if p.vrf else 'Global',
+                'device_name': s.device.name if s.device else '',
+                'interface': s.port or '',
+                'mac': netutil.format_mac(s.mac),
+                'vendor': ep['vendor'],
+                'device_type': ep['category'],
+                'device_type_label': ep['category_label'],
+                'discovered': True,
+            })
+
+        # Managed devices
+        dev_q = site_filter(Device.query, Device).filter(Device.host.isnot(None), Device.host != '')
+        for dev in dev_q.all():
+            p, ip_only = _match_prefix(dev.host, dev.site_id)
+            if not p or ip_only in seen_discovered:
+                continue
+            seen_discovered.add(ip_only)
+            ip_dicts.append({
+                'id': None,
+                'address': ip_only,
+                'dns_name': dev.hostname or dev.name or '',
+                'status': 'active',
+                'role': 'Network Device',
+                'description': dev.model or dev.device_type or '',
+                'site_id': dev.site_id,
+                'site_code': dev.site.code if dev.site else 'GLOBAL',
+                'prefix_id': p.id,
+                'prefix_cidr': p.prefix,
+                'vrf_id': p.vrf_id,
+                'vrf_name': p.vrf.name if p.vrf else 'Global',
+                'device_name': dev.name or '',
+                'interface': 'Mgmt',
+                'mac': '',
+                'vendor': dev.model or dev.device_type or '',
+                'device_type': 'switch',
+                'device_type_label': 'Network Device',
+                'discovered': True,
+            })
+
+    total_ips = len(ip_dicts)
+
+    vlan_dicts = [v.to_dict() for v in vlans]
+    existing_vids = {v.vid for v in vlans}
+    disc_vlan_q = site_filter(
+        MacSighting.query.join(Device, Device.id == MacSighting.device_id),
+        Device,
+    ).with_entities(MacSighting.vlan).filter(
+        MacSighting.vlan.isnot(None), MacSighting.vlan != ''
+    ).distinct()
+    disc_vids = set()
+    for (raw_v,) in disc_vlan_q.all():
+        s = str(raw_v).strip()
+        if s.isdigit():
+            vid = int(s)
+            if 1 <= vid <= 4094 and vid not in existing_vids:
+                disc_vids.add(vid)
+    for vid in sorted(disc_vids):
+        vlan_dicts.append({
+            'id': f'vid:{vid}',
+            'vid': vid,
+            'name': 'Discovered',
+            'status': 'active',
+        })
+    vlan_dicts.sort(key=lambda x: x['vid'])
+
     return jsonify({
         'ok': True,
         'kpis': {
             'prefixes': total_prefixes,
             'ips': total_ips,
-            'vlans': total_vlans,
+            'vlans': len(vlan_dicts),
             'vrfs': total_vrfs,
             'fhrp_groups': total_fhrps
         },
         'vrfs': [v.to_dict() for v in vrfs],
         'vlan_groups': [g.to_dict() for g in vlan_groups],
-        'vlans': [v.to_dict() for v in vlans],
+        'vlans': vlan_dicts,
         'prefixes': prefix_dicts,
         'hierarchy': hierarchy,
         'ip_addresses': ip_dicts,
@@ -279,7 +389,19 @@ def api_ipam_save_prefix():
     vrf_id = int(vrf_id) if vrf_id else None
 
     vlan_id = data.get('vlan_id')
-    vlan_id = int(vlan_id) if vlan_id else None
+    if isinstance(vlan_id, str) and vlan_id.startswith('vid:'):
+        try:
+            vid = int(vlan_id.split(':', 1)[1])
+            existing_vlan = VLAN.query.filter_by(vid=vid, site_id=site_id).first()
+            if not existing_vlan:
+                existing_vlan = VLAN(vid=vid, name=f'VLAN {vid}', status='active', site_id=site_id)
+                db.session.add(existing_vlan)
+                db.session.flush()
+            vlan_id = existing_vlan.id
+        except Exception:
+            vlan_id = None
+    else:
+        vlan_id = int(vlan_id) if vlan_id else None
 
     if prefix_id:
         p = db.session.get(Prefix, prefix_id)
