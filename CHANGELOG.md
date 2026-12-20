@@ -8,7 +8,7 @@
 - **VLAN & Port Audit Name Conflicts tab**: added a dedicated **Name Conflicts** tab with clickable KPI header navigation and an expandable **View Switches ▾** breakdown grouping switches into responsive side-by-side columns per conflicting VLAN name (no horizontal scrolling).
 
 ### Changed
-- **Liquid Glass & macOS 27 UI polish**: deepened glass optical frost (`34px` panel blur, `45px` overlay blur), refined specular rims, added unified pill cluster styling on `.top-nav-links`, rounded modal sheets (`28px`), and full-pill primary CTAs (`999px`) in `data-look="glass"` mode.
+- **UI & theme polish**: deepened glass optical frost (`34px` panel blur, `45px` overlay blur), refined specular rims, added unified pill cluster styling on `.top-nav-links`, rounded modal sheets (`28px`), and full-pill primary CTAs (`999px`) in `data-look="glass"` mode.
 - **IPAM cleanup**: removed the unused **VLANs & QinQ**, **VRF Tables**, and **FHRP Redundancy** tabs/KPIs and the redundant top-right **+ Add Resource** button.
 
 ### Fixed
